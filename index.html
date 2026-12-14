@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPERAÇÃO FÁBRICA 2026: ESCAPE ROOM INDUSTRIAL | SENAI</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: JetBrains Mono & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            scada: {
+              bg: '#080c14',
+              panel: '#0f172a',
+              card: '#131c31',
+              border: '#1e293b',
+              amber: '#f59e0b',
+              cyan: '#06b6d4',
+              senai: '#005CAA'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #080c14;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 12% 20%, rgba(6, 182, 212, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 75%, rgba(245, 158, 11, 0.07), transparent 35%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    /* Efeitos de Imprevisto / Pane Elétrica */
+    .pane-interference {
+      animation: staticFlicker 0.25s infinite alternate;
+      transform: rotate(-0.6deg);
+      filter: contrast(1.15) hue-rotate(-15deg);
+    }
+
+    @keyframes staticFlicker {
+      0% { opacity: 0.94; box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.35); }
+      100% { opacity: 1; box-shadow: inset 0 0 70px rgba(245, 158, 11, 0.45); }
+    }
+
+    @keyframes shakeHard {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+      40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+    .chaos-shake {
+      animation: shakeHard 0.55s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Lâmpada acesa da Máquina Enigma */
+    .enigma-lamp-lit {
+      background: radial-gradient(circle, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+      color: #090d16;
+      border-color: #fde047;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.9), 0 0 8px #fef08a;
+      transform: scale(1.08);
+    }
+
+    /* Confetes animados da celebração final */
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 16px;
+      z-index: 60;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      to {
+        transform: translateY(105vh) rotate(720deg);
+      }
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #080c14; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- ======================================================================= -->
+  <!-- CONFIGURAÇÕES DE ADMINISTRADOR (EDITE AQUI SE DESEJAR)                  -->
+  <!-- ======================================================================= -->
+  <script>
+    const ADMIN_CREDENTIALS = {
+      email: "guilherme.piva@edu.sc.senai.br",
+      password: "senai2026"
+    };
+  </script>
+
+  <!-- Container de Notificações Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Banner de Sirene / Auditoria Surpresa (Cronômetro 90s) -->
+  <div id="audit-siren-banner" class="hidden bg-red-950/95 border-b-2 border-red-500 px-4 py-2.5 text-center sticky top-0 z-50 shadow-2xl">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3">
+      <span class="inline-flex items-center gap-2 text-red-300 font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider animate-pulse">
+        🚨 AUDITORIA SURPRESA EM ANDAMENTO!
+      </span>
+      <span class="px-3 py-0.5 rounded-lg bg-red-600 text-white font-mono font-extrabold text-sm" id="audit-timer-display">01:30</span>
+      <span class="text-xs text-red-200">Concluam a recuperação da linha antes que o tempo zere!</span>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- BARRA SUPERIOR EXCLUSIVA DO PROFESSOR (ADMIN)                           -->
+  <!-- ======================================================================= -->
+  <div id="admin-topbar" class="hidden sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b-2 border-amber-500/70 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-md bg-amber-500 text-slate-950 font-mono font-extrabold text-xs tracking-wider">MODO DOCENTE</span>
+        <span class="text-xs sm:text-sm font-bold text-white hidden sm:inline">Prof. Guilherme Piva</span>
+      </div>
+
+      <!-- Alternador de 1 clique -->
+      <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-700">
+        <button id="tab-admin-panel" onclick="setAdminMode('panel')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow">
+          🛠️ Painel de Controle do Professor
+        </button>
+        <button id="tab-admin-sim" onclick="setAdminMode('simulator')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+          🎮 Visão dos Alunos (Simulador / Teste)
+        </button>
+      </div>
+
+      <!-- Controles rápidos do Simulador (aparecem quando admin está vendo tela do aluno) -->
+      <div id="admin-sim-quickbar" class="hidden flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-mono text-cyan-400 mr-1">Pular Sala:</span>
+        <button onclick="adminJumpToRoom(1)" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-xs font-mono font-bold text-white">S1</button>
+        <button onclick="adminJumpToRoom(2)" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-xs font-mono font-bold text-white">S2</button>
+        <button onclick="adminJumpToRoom(3)" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-xs font-mono font-bold text-white">S3</button>
+        <button onclick="adminJumpToRoom(4)" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-xs font-mono font-bold text-white">S4</button>
+        <button onclick="adminJumpToRoom(5)" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-xs font-mono font-bold text-white">S5</button>
+        <button onclick="triggerChaosEvent('ALERTA-CAOS')" class="ml-1 px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-xs font-mono font-bold text-white" title="Testar Imprevisto na tela">
+          ⚡ Testar Caos
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleMute()" class="btn-mute px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono text-slate-200" title="Ativar/Desativar Som">
+          🔊 Som ON
+        </button>
+        <button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-950/70 border border-slate-700 hover:border-red-700 text-xs font-bold text-slate-200 transition">
+          Sair
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- TELA 1: AUTENTICAÇÃO DUAL (ALUNOS / PROFESSOR)                          -->
+  <!-- ======================================================================= -->
+  <main id="screen-login" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="max-w-4xl w-full space-y-6">
+      <!-- Cabeçalho SCADA -->
+      <div class="text-center space-y-3">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-cyan-500/40 text-cyan-400 font-mono text-xs font-bold tracking-wider uppercase shadow">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+          SENAI • Aprendizagem Industrial • Encerramento 2026
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+          OPERAÇÃO FÁBRICA <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-amber-400">2026</span>
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto">
+          Sistema de Controle SCADA &amp; Escape Room Colaborativo. Resolvam os desafios de PCP, Equipe, Mercado de Trabalho e Projetos para reativar a linha de Natal.
+        </p>
+      </div>
+
+      <!-- Cards Duplos de Acesso -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Card 1: Acesso Alunos / Equipe -->
+        <div class="bg-slate-900/90 border-2 border-cyan-500/40 hover:border-cyan-400 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold">TERMINAL OPERACIONAL</span>
+              <span class="text-2xl">🎓</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-2">Acesso Alunos / Equipe</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mb-6 leading-relaxed">
+              Não precisa de senha ou conta Google. Informe seu nome ou o nome da sua equipe no Meet para iniciar na <strong>Sala 1</strong>.
+            </p>
+
+            <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+              <div>
+                <label for="student-name-input" class="block text-xs font-mono uppercase tracking-wider text-slate-300 font-bold mb-1.5">
+                  Nome do Aluno ou da Equipe *
+                </label>
+                <input
+                  id="student-name-input"
+                  type="text"
+                  required
+                  placeholder="Ex: Equipe Turing / João Silva"
+                  class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
+                />
+              </div>
+              <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-cyan-950/50 transition transform active:scale-[0.99]">
+                Iniciar Operação na Fábrica →
+              </button>
+            </form>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-500">
+            <span>Progresso salvo no navegador</span>
+            <span class="text-cyan-400">5 Salas • 4 Sinais</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Acesso Professor (Admin) -->
+        <div class="bg-slate-900/90 border border-slate-800 hover:border-amber-500/60 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">SUPERVISÃO DOCENTE</span>
+              <span class="text-2xl">🛡️</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-2">Acesso Professor (Admin)</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mb-5 leading-relaxed">
+              Acesso exclusivo ao gabarito das 5 salas, chaves de liberação, gerador de imprevistos e simulador da visão dos alunos.
+            </p>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
+              <div>
+                <label for="admin-email-input" class="block text-xs font-mono uppercase tracking-wider text-slate-300 font-bold mb-1">
+                  E-mail Institucional
+                </label>
+                <input
+                  id="admin-email-input"
+                  type="email"
+                  required
+                  placeholder="guilherme.piva@edu.sc.senai.br"
+                  class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+                />
+              </div>
+              <div>
+                <label for="admin-pass-input" class="block text-xs font-mono uppercase tracking-wider text-slate-300 font-bold mb-1">
+                  Senha de Administrador
+                </label>
+                <input
+                  id="admin-pass-input"
+                  type="password"
+                  required
+                  placeholder="••••••••"
+                  class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+                />
+              </div>
+              <div id="admin-login-error" class="hidden p-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold"></div>
+              <button type="submit" class="w-full py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition transform active:scale-[0.99]">
+                Acessar Painel de Controle
+              </button>
+            </form>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-500">
+            <span>SCADA Master Controller</span>
+            <button type="button" onclick="toggleMute()" class="btn-mute text-slate-400 hover:text-white">🔊 Som ON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- TELA 2: PAINEL DE CONTROLE DO PROFESSOR (ADMIN)                         -->
+  <!-- ======================================================================= -->
+  <section id="screen-admin-panel" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-8">
+    <!-- Cabeçalho do Painel -->
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+      <div>
+        <span class="text-xs font-mono text-amber-400 font-bold uppercase tracking-wider">Centro de Comando SCADA • SENAI</span>
+        <h2 class="text-2xl font-extrabold text-white mt-0.5">Painel de Controle do Professor</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Valide as respostas da turma no Google Meet, copie a <strong>Chave de Liberação</strong> da próxima sala ou dispare um <strong>Imprevisto</strong> se a equipe estiver quieta demais.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <button onclick="setAdminMode('simulator')" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs sm:text-sm shadow transition">
+          🎮 Abrir Visão dos Alunos
+        </button>
+        <button onclick="resetAllProgress()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-red-950/70 border border-slate-700 hover:border-red-700 text-slate-300 hover:text-red-300 font-bold text-xs sm:text-sm transition">
+          ↺ Resetar Progresso de Teste
+        </button>
+      </div>
+    </div>
+
+    <!-- CENTRAL DE CONFUSÃO OU IMPREVISTO (SABOTAGEM PEDAGÓGICA) -->
+    <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-red-950/30 border-2 border-red-500/40 rounded-2xl p-6 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="px-2.5 py-1 rounded-md bg-red-500/20 border border-red-500/40 text-red-300 font-mono text-xs font-bold uppercase">
+            ⚠️ Sabotagem Pedagógica Controlada
+          </span>
+          <h3 class="text-xl font-extrabold text-white mt-2">Central de "Confusão ou Imprevisto"</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            Dificulta a operação caso os alunos não estejam interagindo no Meet — <strong>sem nunca alterar a resposta final</strong>. Você pode testar ao vivo ou copiar o comando pronto para colar no chat do Meet.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+        <!-- Imprevisto 1 -->
+        <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-amber-400 font-extrabold text-sm">⚡ Pane Elétrica &amp; Interferência</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 font-mono text-[11px] text-amber-300">ALERTA-PANE</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Limpa os campos ainda não confirmados da sala atual, gira a tela levemente e aplica interferência estática por 15 segundos.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <button onclick="copyChaosMeetMessage('ALERTA-PANE', 'Pane Elétrica & Interferência')" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
+              📋 Copiar Comando p/ Chat do Meet
+            </button>
+            <button onclick="triggerChaosFromAdmin('ALERTA-PANE')" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">
+              ▶️ Disparar Agora (Visão Aluno)
+            </button>
+          </div>
+        </div>
+
+        <!-- Imprevisto 2 -->
+        <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-cyan-400 font-extrabold text-sm">🔀 Embaralhamento de Linha</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 font-mono text-[11px] text-cyan-300">ALERTA-CAOS</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Embaralha a ordem visual dos cartões/opções e reseta os rotores da Máquina Enigma para <code class="text-amber-300">00-00-00</code>, exigindo nova organização em equipe.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <button onclick="copyChaosMeetMessage('ALERTA-CAOS', 'Embaralhamento de Linha')" class="w-full py-2.5 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-xs transition">
+              📋 Copiar Comando p/ Chat do Meet
+            </button>
+            <button onclick="triggerChaosFromAdmin('ALERTA-CAOS')" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">
+              ▶️ Disparar Agora (Visão Aluno)
+            </button>
+          </div>
+        </div>
+
+        <!-- Imprevisto 3 -->
+        <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-red-400 font-extrabold text-sm">⏱️ Auditoria Surpresa (Pressão)</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 font-mono text-[11px] text-red-300">ALERTA-AUDIT</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Dispara uma sirene visual com cronômetro regressivo de <strong>90 segundos</strong> no topo da tela e embaralha os campos atuais.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <button onclick="copyChaosMeetMessage('ALERTA-AUDIT', 'Auditoria Surpresa (90s)')" class="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs transition">
+              📋 Copiar Comando p/ Chat do Meet
+            </button>
+            <button onclick="triggerChaosFromAdmin('ALERTA-AUDIT')" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">
+              ▶️ Disparar Agora (Visão Aluno)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GUIA COMPLETO E GABARITO DAS 5 SALAS -->
+    <div>
+      <h3 class="text-lg font-extrabold text-white mb-4 flex items-center gap-2">
+        📋 Gabarito Oficial &amp; Chaves de Liberação das 5 Salas
+      </h3>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="admin-rooms-guide">
+        <!-- Renderizado via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- TELA 3: AMBIENTE DOS ALUNOS (INVENTÁRIO + SALAS + OCORRÊNCIAS)          -->
+  <!-- ======================================================================= -->
+  <section id="screen-student" class="hidden flex-1 flex flex-col">
+    <!-- Barra de Identificação & Caderno de Sinais (Sempre Visível no Topo) -->
+    <div class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur-md shadow-lg" id="student-sticky-header">
+      <div class="max-w-7xl mx-auto px-4 py-3 space-y-3">
+        <!-- Linha 1: Equipe, Cronômetro e Ações -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-[#005CAA] text-white font-extrabold text-xs tracking-wider">SENAI</span>
+            <div>
+              <span class="text-xs text-slate-400 block leading-none">Operador / Equipe:</span>
+              <span id="hud-team-name" class="text-sm font-extrabold text-white">Equipe Alfa</span>
+            </div>
+          </div>
+
+          <!-- Indicador de Progresso das 5 Salas -->
+          <div class="flex items-center gap-1.5" id="hud-room-pills">
+            <!-- Renderizado via JS -->
+          </div>
+
+          <!-- Botões de Ocorrência, Som e Sair -->
+          <div class="flex items-center gap-2">
+            <button onclick="openIncidentModal()" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/50 text-red-300 font-mono font-bold text-xs flex items-center gap-1.5 transition" title="Registrar código de imprevisto enviado pelo Professor no Meet">
+              ⚠️ Registrar Ocorrência / Imprevisto
+            </button>
+            <button onclick="toggleMute()" class="btn-mute px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono text-slate-300">
+              🔊
+            </button>
+            <button id="btn-student-logout" onclick="logout()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">
+              Sair
+            </button>
+          </div>
+        </div>
+
+        <!-- Linha 2: Caderno de Sinais / Inventário de Fragmentos -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider">🔐 Caderno de Sinais:</span>
+            <span class="text-[11px] text-slate-400 hidden md:inline">(Guarde os 4 fragmentos para o Desafio Final)</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 max-w-2xl" id="hud-signals-slots">
+            <!-- 4 Slots renderizados via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Área Principal da Sala Ativa -->
+    <div id="student-room-viewport" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+      <!-- Conteúdo da Sala 1 a 5 injetado dinamicamente -->
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: REGISTRAR OCORRÊNCIA / IMPREVISTO (CÓDIGO DO PROFESSOR NO MEET)  -->
+  <!-- ======================================================================= -->
+  <div id="incident-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-red-500/70 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="px-2.5 py-1 rounded bg-red-500/20 text-red-300 font-mono text-xs font-bold">TERMINAL DE OCORRÊNCIAS</span>
+        <button onclick="closeIncidentModal()" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+      </div>
+      <h3 class="text-lg font-extrabold text-white mb-1">⚠️ Registrar Alerta de Imprevisto</h3>
+      <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+        O Professor Guilherme enviou um código de ocorrência no chat do Google Meet? Digite-o abaixo para registrar no sistema da fábrica:
+      </p>
+      <form onsubmit="submitIncidentCode(event)" class="space-y-3">
+        <input
+          id="incident-code-input"
+          type="text"
+          required
+          placeholder="Ex: ALERTA-CAOS"
+          class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 font-mono text-center text-base font-bold text-amber-400 uppercase focus:outline-none focus:border-red-500"
+        />
+        <div id="incident-error" class="hidden text-xs text-red-400 font-semibold"></div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeIncidentModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">
+            Cancelar
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs">
+            Confirmar Ocorrência
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT: MOTOR DE ÁUDIO, ESTADO, GABARITO E AS 5 SALAS INTERATIVAS   -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. DADOS MESTRES DAS 5 SALAS (GABARITO, SINAIS E CHAVES DE LIBERAÇÃO)
+    // =========================================================================
+    const ROOMS_DATA = [
+      {
+        id: 1,
+        title: "Sala 1: PCP — Planejamento e Controle da Produção",
+        shortTitle: "PCP",
+        level: "Nível 1 • Fácil",
+        signal: "PCP-14",
+        nextKey: "TURNO2026",
+        meetExpected: "Sequência pela regra EDD (Menor Data de Entrega): OP-C (entrega 10h) → OP-A (12h) → OP-D (15h) → OP-B (18h). Lead Time total = 14 horas (3h + 4h + 2h + 5h). Máquina Gargalo = Torno CNC (8h de carga no limite do turno diário de 8h).",
+        signalMeaning: "Planejamento (PCP-14)"
+      },
+      {
+        id: 2,
+        title: "Sala 2: Trabalho em Equipe & Sinergia Industrial",
+        shortTitle: "Equipe",
+        level: "Nível 2 • Médio",
+        signal: "EQP-RACI",
+        nextKey: "SINERGIA40",
+        meetExpected: "Matriz RACI: Ana = Responsável (R - executa a montagem), Bruno = Aprovador (A - valida qualidade final), Carla = Consultada (C - especialista técnica), Diego = Informado (I - recebe status para logística). Pilares: Escuta Ativa, Feedback Construtivo, Objetivo Comum e Segurança Psicológica.",
+        signalMeaning: "Pessoas (EQP-RACI)"
+      },
+      {
+        id: 3,
+        title: "Sala 3: Mercado de Trabalho & Indústria 4.0",
+        shortTitle: "Carreira",
+        level: "Nível 3 • Médio-Difícil",
+        signal: "PRO-2027",
+        nextKey: "CARREIRA99",
+        meetExpected: "Posturas: Caso 1 = Transparência e solução imediata (Letra E); Caso 2 = Escuta ativa e plano de ação no feedback (Letra T); Caso 3 = Aprendizado contínuo / Lifelong Learning na Indústria 4.0 (Letra I); Competência comportamental = Soft Skills (Letra C); Competência técnica = Hard Skills (Letra A). Código de efetivação: ETICA.",
+        signalMeaning: "Carreira (PRO-2027)"
+      },
+      {
+        id: 4,
+        title: "Sala 4: Gestão de Projetos & Máquina Enigma",
+        shortTitle: "Projetos",
+        level: "Nível 4 • Difícil (O Jogo da Imitação)",
+        signal: "ENIGMA-04",
+        nextKey: "TURING26",
+        meetExpected: "Pistas de Projetos: Rotor I = 04 (dias do Caminho Crítico A→C→D), Rotor II = 11 (CPI = VP/CR = 11.000/10.000 = 1,1 → 11), Rotor III = 07 (7 processos/riscos mapeados no escopo). Configuração 04-11-07 + texto cifrado 'SGNL-K9X' revela a palavra 'ESCOPO'.",
+        signalMeaning: "Projetos (ENIGMA-04)"
+      },
+      {
+        id: 5,
+        title: "Sala 5: Operação Natal na Linha de Montagem",
+        shortTitle: "Natal 2026",
+        level: "Desafio Final • Integração Total",
+        signal: "NATAL-SENAI-2026",
+        nextKey: "CONCLUÍDO",
+        meetExpected: "Associação dos 4 sinais aos pilares: Planejamento = PCP-14, Pessoas = EQP-RACI, Carreira = PRO-2027, Projetos = ENIGMA-04 + Código Mestre: NATAL-SENAI-2026.",
+        signalMeaning: "Operação Concluída"
+      }
+    ];
+
+    // =========================================================================
+    // 2. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API - ZERO URLS EXTERNAS)
+    // =========================================================================
+    let isMuted = false;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(type) {
+      if (isMuted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === "click") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(620, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === "enigma") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(440, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === "success") {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.1, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(now + idx * 0.09);
+            o.stop(now + idx * 0.09 + 0.35);
+          });
+        } else if (type === "error") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(165, now);
+          osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === "chaos") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.45);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.querySelectorAll(".btn-mute").forEach((btn) => {
+        btn.textContent = isMuted ? "🔇 Som OFF" : "🔊 Som ON";
+      });
+      showToast(isMuted ? "Efeitos sonoros silenciados." : "Efeitos sonoros ativados.", "info");
+    }
+
+    // =========================================================================
+    // 3. NOTIFICAÇÕES TOAST & UTILITÁRIOS
+    // =========================================================================
+    function showToast(message, variant = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+
+      const styles = {
+        info: "bg-slate-900 border-cyan-500 text-cyan-200",
+        success: "bg-emerald-950 border-emerald-500 text-emerald-200",
+        warning: "bg-amber-950 border-amber-500 text-amber-200",
+        danger: "bg-red-950 border-red-500 text-red-200"
+      };
+
+      el.className = `pointer-events-auto p-3.5 rounded-xl border-l-4 shadow-2xl text-xs sm:text-sm font-medium transition-all duration-300 ${styles[variant] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(8px)";
+        setTimeout(() => el.remove(), 300);
+      }, 4200);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const tempInput = document.createElement("textarea");
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand("copy");
+        playTone("click");
+        showToast(successMsg || "Copiado para a área de transferência!", "success");
+      } catch (err) {
+        showToast("Não foi possível copiar automaticamente.", "warning");
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================================
+    // 4. GERENCIAMENTO DE ESTADO E PERSISTÊNCIA (LOCALSTORAGE)
+    // =========================================================================
+    const STORAGE_KEY = "operacao_fabrica_2026_state_v1";
+
+    function getDefaultState() {
+      return {
+        role: null, // 'student' | 'admin'
+        adminView: "panel", // 'panel' | 'simulator'
+        teamName: "",
+        startTime: Date.now(),
+        endTime: null,
+        currentRoom: 1,
+        puzzleSolved: { 1: false, 2: false, 3: false, 4: false, 5: false },
+        signals: { 1: null, 2: null, 3: null, 4: null },
+        // Estados internos de cada puzzle
+        s1: {
+          ops: [
+            { id: "OP-A", desc: "Eixo Usinado • Tempo: 4h • Entrega: em 12h" },
+            { id: "OP-B", desc: "Flange Inox • Tempo: 5h • Entrega: em 18h" },
+            { id: "OP-C", desc: "Pino Guia • Tempo: 3h • Entrega: em 10h" },
+            { id: "OP-D", desc: "Mancal Base • Tempo: 2h • Entrega: em 15h" }
+          ],
+          leadTime: "",
+          bottleneck: ""
+        },
+        s2: {
+          raci: { Ana: "", Bruno: "", Carla: "", Diego: "" },
+          pillars: [],
+          orderIndices: [0, 1, 2, 3]
+        },
+        s3: {
+          c1: "",
+          c2: "",
+          c3: "",
+          c4: "",
+          c5: "",
+          code: ""
+        },
+        s4: {
+          rotors: [0, 0, 0], // 00 a 25
+          cipherInput: "",
+          decodedWord: ""
+        },
+        s5: {
+          mapPlanejamento: "",
+          mapPessoas: "",
+          mapCarreira: "",
+          mapProjetos: "",
+          masterCode: ""
+        }
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...getDefaultState(), ...parsed };
+        }
+      } catch (e) {}
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. AUTENTICAÇÃO DUAL & NAVEGAÇÃO ENTRE AMBIENTES
+    // =========================================================================
+    function handleStudentLogin(e) {
+      e.preventDefault();
+      const name = document.getElementById("student-name-input").value.trim();
+      if (!name) return;
+
+      playTone("success");
+      appState.role = "student";
+      appState.teamName = name;
+      if (!appState.startTime) appState.startTime = Date.now();
+      saveState();
+      renderApp();
+      showToast(`Bem-vindos à Operação Fábrica 2026, ${name}!`, "success");
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("admin-email-input").value.trim().toLowerCase();
+      const pass = document.getElementById("admin-pass-input").value;
+      const errBox = document.getElementById("admin-login-error");
+
+      if (email === ADMIN_CREDENTIALS.email.toLowerCase() && pass === ADMIN_CREDENTIALS.password) {
+        errBox.classList.add("hidden");
+        playTone("success");
+        appState.role = "admin";
+        appState.adminView = "panel";
+        if (!appState.teamName) appState.teamName = "Prof. Guilherme (Simulação)";
+        saveState();
+        renderApp();
+        showToast("Autenticado como Administrador Docente.", "success");
+      } else {
+        playTone("error");
+        errBox.textContent = "E-mail ou senha de administrador incorretos.";
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function setAdminMode(mode) {
+      if (appState.role !== "admin") return;
+      appState.adminView = mode;
+      saveState();
+      playTone("click");
+      renderApp();
+    }
+
+    function adminJumpToRoom(roomId) {
+      if (appState.role !== "admin") return;
+      appState.currentRoom = roomId;
+      saveState();
+      playTone("click");
+      renderStudentWorkspace();
+      showToast(`Simulador posicionado na Sala ${roomId}.`, "info");
+    }
+
+    function resetAllProgress() {
+      const keepRole = appState.role;
+      const keepAdminView = appState.adminView;
+      const keepTeam = appState.teamName;
+      appState = getDefaultState();
+      appState.role = keepRole;
+      appState.adminView = keepAdminView;
+      appState.teamName = keepTeam;
+      saveState();
+      playTone("click");
+      renderApp();
+      showToast("Progresso reiniciado para a Sala 1!", "warning");
+    }
+
+    function logout() {
+      appState.role = null;
+      saveState();
+      clearAuditTimer();
+      document.body.classList.remove("pane-interference");
+      renderApp();
+    }
+
+    function renderApp() {
+      const screenLogin = document.getElementById("screen-login");
+      const screenAdmin = document.getElementById("screen-admin-panel");
+      const screenStudent = document.getElementById("screen-student");
+      const adminTopbar = document.getElementById("admin-topbar");
+      const simQuickbar = document.getElementById("admin-sim-quickbar");
+      const studentHeader = document.getElementById("student-sticky-header");
+      const btnStudentLogout = document.getElementById("btn-student-logout");
+
+      screenLogin.classList.add("hidden");
+      screenAdmin.classList.add("hidden");
+      screenStudent.classList.add("hidden");
+      adminTopbar.classList.add("hidden");
+
+      if (!appState.role) {
+        screenLogin.classList.remove("hidden");
+        return;
+      }
+
+      if (appState.role === "admin") {
+        adminTopbar.classList.remove("hidden");
+        const tabPanel = document.getElementById("tab-admin-panel");
+        const tabSim = document.getElementById("tab-admin-sim");
+
+        if (appState.adminView === "panel") {
+          tabPanel.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow";
+          tabSim.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white";
+          simQuickbar.classList.add("hidden");
+          screenAdmin.classList.remove("hidden");
+          renderAdminPanel();
+        } else {
+          tabSim.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-cyan-500 text-slate-950 shadow";
+          tabPanel.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white";
+          simQuickbar.classList.remove("hidden");
+          studentHeader.style.top = "48px";
+          btnStudentLogout.classList.add("hidden");
+          screenStudent.classList.remove("hidden");
+          renderStudentWorkspace();
+        }
+      } else {
+        // Aluno
+        studentHeader.style.top = "0px";
+        btnStudentLogout.classList.remove("hidden");
+        screenStudent.classList.remove("hidden");
+        renderStudentWorkspace();
+      }
+    }
+
+    // =========================================================================
+    // 6. PAINEL DO PROFESSOR & SABOTAGEM PEDAGÓGICA (IMPREVISTOS)
+    // =========================================================================
+    function renderAdminPanel() {
+      const container = document.getElementById("admin-rooms-guide");
+      container.innerHTML = ROOMS_DATA.map((r) => `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-lg">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold">SALA ${r.id}</span>
+              <span class="text-xs font-mono text-slate-400">${r.level}</span>
+            </div>
+            <h4 class="text-base font-extrabold text-white mb-2">${r.title}</h4>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 leading-relaxed mb-3">
+              <strong class="text-cyan-400 block mb-1">Resposta &amp; Explicação esperada no Meet:</strong>
+              ${r.meetExpected}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-slate-800">
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-[10px] font-mono text-slate-400 uppercase block">Sinal Guardado pelo Aluno</span>
+              <span class="text-sm font-mono font-extrabold text-amber-400">${r.signal}</span>
+            </div>
+            ${r.id < 5 ? `
+              <button onclick="copyTextToClipboard('${r.nextKey}', 'Chave ${r.nextKey} (libera Sala ${r.id + 1}) copiada!')" class="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex flex-col items-center justify-center transition shadow">
+                <span class="text-[10px] font-mono opacity-90">LIBERA SALA ${r.id + 1}</span>
+                <span class="font-mono text-sm font-extrabold">📋 ${r.nextKey}</span>
+              </button>
+            ` : `
+              <div class="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-600/40 text-center flex flex-col justify-center">
+                <span class="text-[10px] font-mono text-emerald-300">ENCERRAMENTO</span>
+                <span class="text-xs font-bold text-white">🏆 Vitória da Turma</span>
+              </div>
+            `}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function copyChaosMeetMessage(code, label) {
+      const msg = `🚨 IMPREVISTO NA FÁBRICA (${label})! Digitem o código ${code} no botão "⚠️ Registrar Ocorrência / Imprevisto" da tela de vocês agora!`;
+      copyTextToClipboard(msg, `Mensagem com código ${code} copiada para o chat do Meet!`);
+    }
+
+    function triggerChaosFromAdmin(code) {
+      appState.adminView = "simulator";
+      saveState();
+      renderApp();
+      setTimeout(() => triggerChaosEvent(code), 150);
+    }
+
+    function openIncidentModal() {
+      document.getElementById("incident-code-input").value = "";
+      document.getElementById("incident-error").classList.add("hidden");
+      document.getElementById("incident-modal").classList.remove("hidden");
+    }
+
+    function closeIncidentModal() {
+      document.getElementById("incident-modal").classList.add("hidden");
+    }
+
+    function submitIncidentCode(e) {
+      e.preventDefault();
+      const raw = document.getElementById("incident-code-input").value.trim().toUpperCase();
+      const validCodes = ["ALERTA-PANE", "ALERTA-CAOS", "ALERTA-AUDIT"];
+      if (!validCodes.includes(raw)) {
+        const err = document.getElementById("incident-error");
+        err.textContent = "Código de ocorrência não reconhecido. Verifique o código enviado pelo professor.";
+        err.classList.remove("hidden");
+        playTone("error");
+        return;
+      }
+      closeIncidentModal();
+      triggerChaosEvent(raw);
+    }
+
+    let auditInterval = null;
+
+    function clearAuditTimer() {
+      if (auditInterval) {
+        clearInterval(auditInterval);
+        auditInterval = null;
+      }
+      document.getElementById("audit-siren-banner").classList.add("hidden");
+    }
+
+    // Executa o efeito de sabotagem pedagógica SEM alterar a resposta final
+    function triggerChaosEvent(code) {
+      playTone("chaos");
+      const r = appState.currentRoom;
+
+      // Bagunça os estados não confirmados da sala atual
+      if (r === 1) {
+        appState.s1.ops = shuffleArray(appState.s1.ops);
+        appState.s1.leadTime = "";
+        appState.s1.bottleneck = "";
+      } else if (r === 2) {
+        appState.s2.raci = { Ana: "", Bruno: "", Carla: "", Diego: "" };
+        appState.s2.pillars = [];
+        appState.s2.orderIndices = shuffleArray([0, 1, 2, 3]);
+      } else if (r === 3) {
+        appState.s3 = { c1: "", c2: "", c3: "", c4: "", c5: "", code: "" };
+      } else if (r === 4) {
+        appState.s4.rotors = [0, 0, 0];
+        appState.s4.cipherInput = "";
+        appState.s4.decodedWord = "";
+      } else if (r === 5) {
+        appState.s5 = { mapPlanejamento: "", mapPessoas: "", mapCarreira: "", mapProjetos: "", masterCode: "" };
+      }
+
+      saveState();
+      renderStudentWorkspace();
+
+      const viewport = document.getElementById("student-room-viewport");
+      viewport.classList.remove("chaos-shake");
+      void viewport.offsetWidth;
+      viewport.classList.add("chaos-shake");
+
+      if (code === "ALERTA-PANE") {
+        document.body.classList.add("pane-interference");
+        showToast("⚡ PANE ELÉTRICA! Interferência estática por 15s e campos da sala reiniciados!", "danger");
+        setTimeout(() => {
+          document.body.classList.remove("pane-interference");
+        }, 15000);
+      } else if (code === "ALERTA-CAOS") {
+        showToast("🔀 EMBARALHAMENTO DE LINHA! A ordem dos itens e os rotores foram resetados!", "warning");
+      } else if (code === "ALERTA-AUDIT") {
+        showToast("🚨 AUDITORIA SURPRESA! Vocês têm 90 segundos para reorganizar os dados!", "danger");
+        startAuditCountdown(90);
+      }
+    }
+
+    function startAuditCountdown(seconds) {
+      clearAuditTimer();
+      let remaining = seconds;
+      const banner = document.getElementById("audit-siren-banner");
+      const display = document.getElementById("audit-timer-display");
+      banner.classList.remove("hidden");
+
+      const updateText = () => {
+        const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
+        const secs = String(remaining % 60).padStart(2, "0");
+        display.textContent = `${mins}:${secs}`;
+      };
+      updateText();
+
+      auditInterval = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          clearAuditTimer();
+          showToast("⏱️ Tempo da auditoria encerrado! Continuem a recuperação da linha.", "warning");
+        } else {
+          updateText();
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 7. RENDERIZAÇÃO DO HUD DO ALUNO & INVENTÁRIO DE SINAIS
+    // =========================================================================
+    function renderStudentWorkspace() {
+      document.getElementById("hud-team-name").textContent = appState.teamName || "Equipe SENAI";
+
+      // Pílulas de progresso das 5 salas
+      const pillsEl = document.getElementById("hud-room-pills");
+      pillsEl.innerHTML = ROOMS_DATA.map((r) => {
+        const isCurrent = r.id === appState.currentRoom;
+        const isDone = r.id < appState.currentRoom || (r.id === 5 && appState.puzzleSolved[5]);
+        let cls = "bg-slate-950 border-slate-800 text-slate-500";
+        if (isCurrent) cls = "bg-cyan-500/20 border-cyan-400 text-cyan-300 ring-1 ring-cyan-400/50";
+        else if (isDone) cls = "bg-emerald-950/60 border-emerald-500/60 text-emerald-300";
+
+        return `
+          <span class="px-2.5 py-1 rounded-lg border font-mono text-xs font-bold ${cls}">
+            ${isDone ? "✓" : isCurrent ? "▶" : "🔒"} S${r.id}
+          </span>
+        `;
+      }).join("");
+
+      // 4 Slots do Caderno de Sinais
+      const slotsEl = document.getElementById("hud-signals-slots");
+      slotsEl.innerHTML = [1, 2, 3, 4].map((num) => {
+        const val = appState.signals[num];
+        return `
+          <div class="px-2.5 py-1.5 rounded-lg border ${val ? 'bg-amber-500/15 border-amber-400/60 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-500'} flex items-center justify-between font-mono text-xs">
+            <span class="text-[10px] opacity-80">S${num}:</span>
+            <span class="font-extrabold tracking-wide">${val || "BLOQUEADO"}</span>
+          </div>
+        `;
+      }).join("");
+
+      // Renderiza a sala ativa
+      const viewport = document.getElementById("student-room-viewport");
+      const r = appState.currentRoom;
+
+      if (r === 1) renderRoom1(viewport);
+      else if (r === 2) renderRoom2(viewport);
+      else if (r === 3) renderRoom3(viewport);
+      else if (r === 4) renderRoom4(viewport);
+      else if (r === 5) renderRoom5(viewport);
+    }
+
+    // Bloco padrão exibido após o aluno resolver o enigma da sala (mostra Sinal + Chave de Liberação)
+    function renderUnlockGateHtml(roomId) {
+      if (!appState.puzzleSolved[roomId] || roomId >= 5) return "";
+      const room = ROOMS_DATA[roomId - 1];
+
+      return `
+        <div class="mt-8 p-6 rounded-2xl bg-gradient-to-br from-emerald-950/80 via-slate-900 to-cyan-950/60 border-2 border-emerald-500 shadow-2xl space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-800/50">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold uppercase mb-1">
+                ✓ Enigma da Sala ${roomId} Concluído!
+              </span>
+              <h3 class="text-lg sm:text-xl font-extrabold text-white">Sinal Desbloqueado &amp; Salvo no Caderno</h3>
+              <p class="text-xs text-amber-300 font-semibold mt-0.5">
+                ⚠️ GUARDE ESTE SINAL! Você precisará dele no Desafio Final (Sala 5).
+              </p>
+            </div>
+            <div class="px-5 py-3 rounded-xl bg-slate-950 border-2 border-amber-400 text-center shrink-0 shadow-lg">
+              <span class="text-[10px] font-mono text-slate-400 uppercase block">Sinal Coletado</span>
+              <span class="text-2xl font-mono font-extrabold text-amber-400 tracking-wider">${room.signal}</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
+            <p class="text-xs sm:text-sm text-cyan-200 font-medium leading-relaxed">
+              🎙️ <strong>Próximo Passo:</strong> Agora leve sua resposta e raciocínio ao <strong>Professor Guilherme no Google Meet</strong>! Ele fornecerá a <strong>CHAVE DE LIBERAÇÃO</strong> para abrir a Sala ${roomId + 1}.
+            </p>
+            <form onsubmit="submitNextRoomKey(event, ${roomId})" class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="next-room-key-input"
+                type="text"
+                required
+                placeholder="Digite a Chave de Liberação da Sala ${roomId + 1}"
+                class="flex-1 px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm font-bold text-white uppercase placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              />
+              <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition shadow-lg whitespace-nowrap">
+                🔓 Destravar Sala ${roomId + 1}
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitNextRoomKey(e, roomId) {
+      e.preventDefault();
+      const input = document.getElementById("next-room-key-input").value.trim().toUpperCase();
+      const expectedKey = ROOMS_DATA[roomId - 1].nextKey;
+
+      if (input === expectedKey) {
+        playTone("success");
+        appState.currentRoom = roomId + 1;
+        saveState();
+        renderStudentWorkspace();
+        showToast(`Sala ${roomId + 1} desbloqueada com sucesso!`, "success");
+      } else {
+        playTone("error");
+        showToast("Chave de liberação inválida! Apresentem a resposta ao Professor no Meet.", "danger");
+      }
+    }
+
+    function completeRoomPuzzle(roomId) {
+      playTone("success");
+      appState.puzzleSolved[roomId] = true;
+      if (roomId <= 4) {
+        appState.signals[roomId] = ROOMS_DATA[roomId - 1].signal;
+      } else {
+        appState.endTime = Date.now();
+      }
+      saveState();
+      renderStudentWorkspace();
+      showToast(`Sinal ${ROOMS_DATA[roomId - 1].signal} registrado no Caderno de Sinais!`, "success");
+    }
+
+    // =========================================================================
+    // 8. SALA 1: PCP — PLANEJAMENTO E CONTROLE DA PRODUÇÃO
+    // =========================================================================
+    function renderRoom1(container) {
+      const ops = appState.s1.ops;
+
+      container.innerHTML = `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold">SALA 1 / 5 • NÍVEL 1 (FÁCIL)</span>
+            <span class="text-xs font-mono text-slate-400">Área: PCP (Planejamento e Controle da Produção)</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Sequenciamento de Linha &amp; Gargalo</h2>
+          <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+            Como programador de PCP, você recebeu 4 Ordens de Produção (OPs) para um turno diário de <strong>8 horas</strong>. Aplique a regra <strong>EDD (Menor Data de Entrega primeiro)</strong>, calcule o <strong>Lead Time total</strong> das 4 ordens e identifique a <strong>Máquina Gargalo</strong>.
+          </p>
+
+          <!-- Tabela de Carga de Máquinas -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-[11px] font-mono text-slate-400 block">MÁQUINA 01 • CORTE LASER</span>
+              <span class="text-sm font-bold text-white">Carga programada: <span class="text-emerald-400 font-mono">5,5h / 8h</span></span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-[11px] font-mono text-slate-400 block">MÁQUINA 02 • TORNO CNC</span>
+              <span class="text-sm font-bold text-white">Carga programada: <span class="text-amber-400 font-mono">8,0h / 8h (100%)</span></span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-[11px] font-mono text-slate-400 block">MÁQUINA 03 • BANCADA INSPEÇÃO</span>
+              <span class="text-sm font-bold text-white">Carga programada: <span class="text-emerald-400 font-mono">4,0h / 8h</span></span>
+            </div>
+          </div>
+
+          <!-- Cartões de Ordenação (EDD) -->
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-6">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold mb-1">1. Ordene a Fila de Produção (Regra EDD: Mais urgente no topo)</h3>
+            <p class="text-xs text-slate-400 mb-4">Use os botões ↑ e ↓ para definir a ordem de entrada na linha:</p>
+
+            <div class="space-y-2.5">
+              ${ops.map((op, idx) => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900 border border-slate-700">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-mono font-extrabold text-xs flex items-center justify-center">
+                      ${idx + 1}º
+                    </span>
+                    <div>
+                      <span class="font-mono font-extrabold text-sm text-white">${op.id}</span>
+                      <span class="text-xs text-slate-300 block sm:inline sm:ml-2">${op.desc}</span>
+                    </div>
+                  </div>
+                  <div class="flex gap-1.5 shrink-0">
+                    <button type="button" onclick="moveS1Op(${idx}, -1)" ${idx === 0 ? "disabled" : ""} class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-xs font-bold text-white">↑</button>
+                    <button type="button" onclick="moveS1Op(${idx}, 1)" ${idx === ops.length - 1 ? "disabled" : ""} class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-xs font-bold text-white">↓</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Campos Numéricos e Gargalo -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <label class="block text-xs font-mono uppercase text-slate-300 font-bold mb-2">
+                2. Lead Time Total das 4 OPs (em horas):
+              </label>
+              <input
+                type="number"
+                value="${appState.s1.leadTime}"
+                oninput="appState.s1.leadTime = this.value; saveState();"
+                placeholder="Soma dos tempos (h)"
+                class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-base font-bold text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <label class="block text-xs font-mono uppercase text-slate-300 font-bold mb-2">
+                3. Qual é a Máquina Gargalo da linha?
+              </label>
+              <select
+                onchange="appState.s1.bottleneck = this.value; saveState();"
+                class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-400"
+              >
+                <option value="">-- Selecione o gargalo --</option>
+                <option value="CORTE" ${appState.s1.bottleneck === "CORTE" ? "selected" : ""}>Corte Laser</option>
+                <option value="TORNO" ${appState.s1.bottleneck === "TORNO" ? "selected" : ""}>Torno CNC</option>
+                <option value="INSPECAO" ${appState.s1.bottleneck === "INSPECAO" ? "selected" : ""}>Bancada Inspeção</option>
+              </select>
+            </div>
+          </div>
+
+          <button onclick="validateRoom1()" class="w-full py-3.5 px-6 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm sm:text-base transition shadow-lg">
+            Validar Programação de PCP
+          </button>
+
+          ${renderUnlockGateHtml(1)}
+        </div>
+      `;
+    }
+
+    function moveS1Op(idx, delta) {
+      const target = idx + delta;
+      const arr = appState.s1.ops;
+      if (target < 0 || target >= arr.length) return;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      saveState();
+      playTone("click");
+      renderRoom1(document.getElementById("student-room-viewport"));
+    }
+
+    function validateRoom1() {
+      const seq = appState.s1.ops.map(o => o.id).join(",");
+      const seqOk = seq === "OP-C,OP-A,OP-D,OP-B";
+      const ltOk = Number(appState.s1.leadTime) === 14;
+      const bnOk = appState.s1.bottleneck === "TORNO";
+
+      if (seqOk && ltOk && bnOk) {
+        completeRoomPuzzle(1);
+      } else {
+        playTone("error");
+        showToast("❌ Programação incorreta! Verifique a regra EDD (10h → 12h → 15h → 18h), a soma das horas e a máquina em 100%.", "danger");
+      }
+    }
+
+    // =========================================================================
+    // 9. SALA 2: TRABALHO EM EQUIPE & MATRIZ RACI
+    // =========================================================================
+    function renderRoom2(container) {
+      const reports = [
+        {
+          person: "Ana",
+          quote: "“Eu estou na bancada executando diretamente a montagem e os testes do protótipo.”",
+          correct: "R"
+        },
+        {
+          person: "Bruno",
+          quote: "“Como líder técnico, sou eu quem dá o aval final e assina a liberação do lote.”",
+          correct: "A"
+        },
+        {
+          person: "Carla",
+          quote: "“Sou especialista em normas; a equipe sempre me consulta antes de alterar parâmetros.”",
+          correct: "C"
+        },
+        {
+          person: "Diego",
+          quote: "“Atuo na expedição; preciso apenas ser comunicado quando o lote estiver pronto.”",
+          correct: "I"
+        }
+      ];
+
+      const orderedReports = appState.s2.orderIndices.map(i => reports[i]);
+      const pillarOptions = [
+        "Escuta Ativa",
+        "Feedback Construtivo",
+        "Objetivo Comum",
+        "Segurança Psicológica",
+        "Competição Interna",
+        "Trabalho Isolado"
+      ];
+
+      container.innerHTML = `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold">SALA 2 / 5 • NÍVEL 2 (MÉDIO)</span>
+            <span class="text-xs font-mono text-slate-400">Área: Trabalho em Equipe &amp; Sinergia</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Matriz RACI &amp; Pilares de Alta Performance</h2>
+          <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+            A célula de produção travou por ruídos de comunicação. Analisem os relatos dos 4 integrantes para preencher a <strong>Matriz RACI</strong> (<em>Responsável, Aprovador, Consultado, Informado</em>) e marquem os <strong>4 pilares</strong> da alta performance.
+          </p>
+
+          <!-- Matriz RACI -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            ${orderedReports.map((rep) => `
+              <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col justify-between gap-3">
+                <div>
+                  <span class="text-sm font-extrabold text-cyan-400 block mb-1">👤 ${rep.person}</span>
+                  <p class="text-xs text-slate-300 italic leading-relaxed">${rep.quote}</p>
+                </div>
+                <select
+                  onchange="appState.s2.raci['${rep.person}'] = this.value; saveState();"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-400"
+                >
+                  <option value="">-- Papel na Matriz RACI --</option>
+                  <option value="R" ${appState.s2.raci[rep.person] === "R" ? "selected" : ""}>R — Responsável (Executa)</option>
+                  <option value="A" ${appState.s2.raci[rep.person] === "A" ? "selected" : ""}>A — Aprovador (Valida / Responde)</option>
+                  <option value="C" ${appState.s2.raci[rep.person] === "C" ? "selected" : ""}>C — Consultado (Especialista)</option>
+                  <option value="I" ${appState.s2.raci[rep.person] === "I" ? "selected" : ""}>I — Informado (Recebe status)</option>
+                </select>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- 4 Pilares -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-950 border border-slate-800 mb-6">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold mb-2">
+              Selecione exatamente os 4 Pilares da Alta Performance em Equipe:
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${pillarOptions.map((pil) => {
+                const checked = appState.s2.pillars.includes(pil);
+                return `
+                  <button
+                    type="button"
+                    onclick="toggleS2Pillar('${pil}')"
+                    class="p-3 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2 ${checked ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'}"
+                  >
+                    <span class="w-4 h-4 rounded flex items-center justify-center border ${checked ? 'bg-cyan-400 border-cyan-400 text-slate-950' : 'border-slate-600'}">
+                      ${checked ? "✓" : ""}
+                    </span>
+                    <span>${pil}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <button onclick="validateRoom2()" class="w-full py-3.5 px-6 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm sm:text-base transition shadow-lg">
+            Sincronizar Matriz RACI da Equipe
+          </button>
+
+          ${renderUnlockGateHtml(2)}
+        </div>
+      `;
+    }
+
+    function toggleS2Pillar(pillar) {
+      const list = appState.s2.pillars;
+      const idx = list.indexOf(pillar);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(pillar);
+      saveState();
+      playTone("click");
+      renderRoom2(document.getElementById("student-room-viewport"));
+    }
+
+    function validateRoom2() {
+      const r = appState.s2.raci;
+      const raciOk = r.Ana === "R" && r.Bruno === "A" && r.Carla === "C" && r.Diego === "I";
+
+      const expectedPillars = ["Escuta Ativa", "Feedback Construtivo", "Objetivo Comum", "Segurança Psicológica"];
+      const p = appState.s2.pillars;
+      const pillarsOk = p.length === 4 && expectedPillars.every(item => p.includes(item));
+
+      if (raciOk && pillarsOk) {
+        completeRoomPuzzle(2);
+      } else {
+        playTone("error");
+        showToast("❌ Alinhamento incompleto! Revisem cada papel RACI e garantam que apenas os 4 pilares positivos estejam marcados.", "danger");
+      }
+    }
+
+    // =========================================================================
+    // 10. SALA 3: MERCADO DE TRABALHO & INDÚSTRIA 4.0
+    // =========================================================================
+    function renderRoom3(container) {
+      const s = appState.s3;
+
+      container.innerHTML = `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">SALA 3 / 5 • NÍVEL 3 (MÉDIO-DIFÍCIL)</span>
+            <span class="text-xs font-mono text-slate-400">Área: Mercado de Trabalho &amp; Indústria 4.0</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Terminal de Efetivação &amp; Carreira</h2>
+          <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+            Para liberar o crachá de efetivação na Indústria 4.0, analisem os <strong>5 casos profissionais</strong> abaixo. Cada resposta correta revela <strong>1 letra-chave</strong> entre colchetes. Juntem as 5 letras na ordem (1 a 5) para descobrir o código de efetivação!
+          </p>
+
+          <div class="space-y-4 mb-6">
+            <!-- Caso 1 -->
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <label class="block text-xs sm:text-sm font-bold text-white mb-2">
+                1. Ética Profissional: Você percebeu um erro em um lote antes do envio ao cliente. Qual a postura correta?
+              </label>
+              <select onchange="appState.s3.c1 = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white">
+                <option value="">-- Escolha a postura --</option>
+                <option value="X" ${s.c1 === "X" ? "selected" : ""}>Omitir o erro e culpar o turno anterior [Letra X]</option>
+                <option value="E" ${s.c1 === "E" ? "selected" : ""}>Assumir com transparência e propor a correção imediata [Letra E]</option>
+                <option value="M" ${s.c1 === "M" ? "selected" : ""}>Despachar mesmo assim para bater a meta [Letra M]</option>
+              </select>
+            </div>
+
+            <!-- Caso 2 -->
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <label class="block text-xs sm:text-sm font-bold text-white mb-2">
+                2. Postura em Feedback: Seu supervisor aponta falhas na organização do seu posto 5S. Como agir?
+              </label>
+              <select onchange="appState.s3.c2 = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white">
+                <option value="">-- Escolha a postura --</option>
+                <option value="T" ${s.c2 === "T" ? "selected" : ""}>Praticar escuta ativa, agradecer e montar um plano de melhoria [Letra T]</option>
+                <option value="R" ${s.c2 === "R" ? "selected" : ""}>Rebater na defensiva dizendo que ninguém ajuda [Letra R]</option>
+                <option value="Z" ${s.c2 === "Z" ? "selected" : ""}>Ignorar e continuar fazendo igual [Letra Z]</option>
+              </select>
+            </div>
+
+            <!-- Caso 3 -->
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <label class="block text-xs sm:text-sm font-bold text-white mb-2">
+                3. Indústria 4.0: A fábrica implantou sensores IoT e dashboards digitais. Qual atitude garante empregabilidade?
+              </label>
+              <select onchange="appState.s3.c3 = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white">
+                <option value="">-- Escolha a postura --</option>
+                <option value="P" ${s.c3 === "P" ? "selected" : ""}>Recusar o sistema novo por preferir papel [Letra P]</option>
+                <option value="I" ${s.c3 === "I" ? "selected" : ""}>Buscar atualização constante (Lifelong Learning) e adaptação tecnológica [Letra I]</option>
+                <option value="O" ${s.c3 === "O" ? "selected" : ""}>Esperar que façam tudo por você [Letra O]</option>
+              </select>
+            </div>
+
+            <!-- Caso 4 & 5: Hard vs Soft Skills -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <label class="block text-xs font-bold text-cyan-400 mb-2">
+                  4. Inteligência emocional, comunicação e trabalho em equipe pertencem às:
+                </label>
+                <select onchange="appState.s3.c4 = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white">
+                  <option value="">-- Selecione --</option>
+                  <option value="C" ${s.c4 === "C" ? "selected" : ""}>Soft Skills [Letra C]</option>
+                  <option value="H" ${s.c4 === "H" ? "selected" : ""}>Hard Skills [Letra H]</option>
+                </select>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <label class="block text-xs font-bold text-cyan-400 mb-2">
+                  5. Leitura de desenho técnico, metrologia e programação CNC pertencem às:
+                </label>
+                <select onchange="appState.s3.c5 = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white">
+                  <option value="">-- Selecione --</option>
+                  <option value="B" ${s.c5 === "B" ? "selected" : ""}>Soft Skills [Letra B]</option>
+                  <option value="A" ${s.c5 === "A" ? "selected" : ""}>Hard Skills [Letra A]</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Código de 5 letras -->
+          <div class="p-4 rounded-2xl bg-slate-950 border-2 border-cyan-500/40 mb-6">
+            <label class="block text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold mb-2">
+              🔑 Digite o Código de Efetivação (5 letras formadas pelos casos 1 a 5):
+            </label>
+            <input
+              type="text"
+              maxlength="5"
+              value="${s.code}"
+              oninput="appState.s3.code = this.value.toUpperCase().trim(); saveState();"
+              placeholder="XXXXX"
+              class="w-full text-center font-mono text-2xl font-extrabold tracking-[0.35em] py-3 rounded-xl bg-slate-900 border border-slate-700 text-amber-400 uppercase focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+
+          <button onclick="validateRoom3()" class="w-full py-3.5 px-6 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm sm:text-base transition shadow-lg">
+            Validar Crachá de Efetivação
+          </button>
+
+          ${renderUnlockGateHtml(3)}
+        </div>
+      `;
+    }
+
+    function validateRoom3() {
+      const s = appState.s3;
+      const choicesOk = s.c1 === "E" && s.c2 === "T" && s.c3 === "I" && s.c4 === "C" && s.c5 === "A";
+      const codeOk = s.code === "ETICA";
+
+      if (choicesOk && codeOk) {
+        completeRoomPuzzle(3);
+      } else {
+        playTone("error");
+        showToast("❌ Código de efetivação incorreto! Releiam os 5 casos profissionais e juntem as letras na sequência.", "danger");
+      }
+    }
+
+    // =========================================================================
+    // 11. SALA 4: GESTÃO DE PROJETOS & MÁQUINA ENIGMA ("O JOGO DA IMITAÇÃO")
+    // =========================================================================
+    function renderRoom4(container) {
+      const r = appState.s4.rotors;
+      const r1Str = String(r[0]).padStart(2, "0");
+      const r2Str = String(r[1]).padStart(2, "0");
+      const r3Str = String(r[2]).padStart(2, "0");
+
+      const rotorsAligned = (r[0] === 4 && r[1] === 11 && r[2] === 7);
+      const lampLetters = ["E", "S", "C", "O", "P", "O", "X", "A", "L", "F", "A", "9"];
+
+      // Calcula quantas lâmpadas acenderam com base na digitação do texto cifrado 'SGNL-K9X'
+      const cleanTyped = (appState.s4.cipherInput || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const targetCipher = "SGNLK9X";
+      let revealedPrefix = "";
+
+      if (rotorsAligned) {
+        const word = "ESCOPO";
+        const count = Math.min(word.length, Math.floor((cleanTyped.length / targetCipher.length) * word.length));
+        revealedPrefix = word.slice(0, count);
+      }
+
+      container.innerHTML = `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-xs font-bold">SALA 4 / 5 • NÍVEL 4 (DIFÍCIL)</span>
+            <span class="text-xs font-mono text-slate-400">Gestão de Projetos + Máquina Enigma (Alan Turing)</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Projeto Alfa &amp; Máquina Enigma</h2>
+          <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+            Um relatório crítico do <strong>Projeto Alfa</strong> foi cifrado pela Máquina Enigma. Resolvam as <strong>3 pistas técnicas de Projetos</strong> para descobrir a chave diária dos <strong>3 Rotores</strong>, configurem os rotores e decifrem a mensagem interceptada <code class="px-2 py-0.5 rounded bg-slate-950 border border-amber-500/40 text-amber-300 font-mono font-bold">SGNL-K9X</code>.
+          </p>
+
+          <!-- 3 Pistas de Gestão de Projetos -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <span class="text-xs font-mono font-bold text-cyan-400 block mb-1">ROTOR I • CAMINHO CRÍTICO</span>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                O Projeto Alfa possui dois caminhos paralelos até a entrega:
+                <br>• Caminho 1: Tarefa A (1 dia) → Tarefa B (2 dias)
+                <br>• Caminho 2: Tarefa A (1 dia) → Tarefa C (3 dias)
+                <br>Quantos dias dura o <strong>Caminho Crítico</strong>?
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <span class="text-xs font-mono font-bold text-cyan-400 block mb-1">ROTOR II • ÍNDICE DE CUSTO (CPI)</span>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                O Valor Planejado agregado (VP) do projeto é <strong>R$ 11.000</strong> e o Custo Real (CR) foi de <strong>R$ 10.000</strong>.
+                <br>Multiplique o <strong>CPI (VP ÷ CR)</strong> por 10 para obter o número inteiro do Rotor II.
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <span class="text-xs font-mono font-bold text-cyan-400 block mb-1">ROTOR III • CONTROLE DE RISCOS</span>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Na matriz de riscos do projeto foram identificados <strong>12 riscos</strong> iniciais, mas <strong>5 foram mitigados</strong> antes da execução. Quantos riscos ativos restaram?
+              </p>
+            </div>
+          </div>
+
+          <!-- MÁQUINA ENIGMA VIRTUAL -->
+          <div class="p-5 sm:p-7 rounded-3xl bg-gradient-to-b from-slate-950 to-slate-900 border-2 ${rotorsAligned ? 'border-amber-400 shadow-amber-500/20 shadow-2xl' : 'border-slate-700'} mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${rotorsAligned ? 'bg-emerald-400 animate-ping' : 'bg-red-500'}"></span>
+                <span class="font-mono text-xs uppercase tracking-widest text-slate-300 font-bold">ENIGMA M3 • UNIDADE CRIPTOGRÁFICA TURING</span>
+              </div>
+              <span class="font-mono text-xs ${rotorsAligned ? 'text-emerald-400 font-bold' : 'text-slate-500'}">
+                ${rotorsAligned ? "● ROTORES SINCRONIZADOS (04-11-07)" : "○ AGUARDANDO CONFIGURAÇÃO DOS ROTORES"}
+              </span>
+            </div>
+
+            <!-- 3 Rotores Mecânicos -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-6 max-w-md mx-auto mb-6">
+              ${[0, 1, 2].map((idx) => {
+                const valStr = String(r[idx]).padStart(2, "0");
+                return `
+                  <div class="bg-slate-950 border border-slate-700 rounded-2xl p-3 flex flex-col items-center shadow-inner">
+                    <span class="text-[10px] font-mono text-slate-400 mb-2">ROTOR ${idx === 0 ? "I" : idx === 1 ? "II" : "III"}</span>
+                    <button type="button" onclick="stepEnigmaRotor(${idx}, 1)" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-sm transition">▲</button>
+                    <div class="my-2.5 w-16 h-16 rounded-xl bg-slate-900 border-2 border-amber-500/60 flex items-center justify-center font-mono text-3xl font-extrabold text-amber-300 tracking-wider">
+                      ${valStr}
+                    </div>
+                    <button type="button" onclick="stepEnigmaRotor(${idx}, -1)" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-sm transition">▼</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <!-- Lampboard (Painel de Lâmpadas) -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 mb-5">
+              <span class="block text-center text-[10px] font-mono uppercase tracking-widest text-slate-500 mb-3">
+                Painel Luminoso (Lampboard)
+              </span>
+              <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-4">
+                ${lampLetters.map((ltr, i) => {
+                  // Acende as 6 primeiras lâmpadas (E-S-C-O-P-O) conforme o texto cifrado é digitado com os rotores certos
+                  const isLit = rotorsAligned && i < revealedPrefix.length;
+                  return `
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-slate-700 bg-slate-900 flex items-center justify-center font-mono font-extrabold text-sm text-slate-500 transition-all duration-200 ${isLit ? 'enigma-lamp-lit' : ''}">
+                      ${ltr}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <!-- Entrada do Texto Interceptado -->
+              <div class="max-w-md mx-auto space-y-2">
+                <label class="block text-center text-xs font-mono text-slate-300">
+                  Digite o texto interceptado (<strong class="text-amber-400">SGNL-K9X</strong>) no teclado da Enigma:
+                </label>
+                <input
+                  type="text"
+                  maxlength="10"
+                  value="${appState.s4.cipherInput}"
+                  oninput="handleEnigmaTyping(this.value)"
+                  placeholder="SGNL-K9X"
+                  class="w-full text-center font-mono text-lg font-extrabold tracking-widest py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-cyan-300 uppercase focus:outline-none focus:border-amber-400"
+                />
+                <div class="text-center pt-1">
+                  <span class="text-[11px] font-mono text-slate-400">Saída Decifrada: </span>
+                  <span class="font-mono text-base font-extrabold ${revealedPrefix === 'ESCOPO' ? 'text-emerald-400' : 'text-amber-400'}">
+                    ${rotorsAligned ? (revealedPrefix || "Digite SGNL-K9X acima...") : "??? (Rotores desalinhados)"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Confirmação da palavra decifrada -->
+            <div class="max-w-md mx-auto">
+              <label class="block text-xs font-mono uppercase text-slate-300 font-bold mb-1.5">
+                Qual palavra de Gestão de Projetos a Enigma revelou?
+              </label>
+              <input
+                type="text"
+                value="${appState.s4.decodedWord}"
+                oninput="appState.s4.decodedWord = this.value.toUpperCase().trim(); saveState();"
+                placeholder="Digite a palavra revelada"
+                class="w-full text-center font-mono text-lg font-extrabold py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white uppercase focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+          </div>
+
+          <button onclick="validateRoom4()" class="w-full py-3.5 px-6 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm sm:text-base transition shadow-lg">
+            Transmitir Decifração do Projeto Alfa
+          </button>
+
+          ${renderUnlockGateHtml(4)}
+        </div>
+      `;
+    }
+
+    function stepEnigmaRotor(index, delta) {
+      const current = appState.s4.rotors[index];
+      appState.s4.rotors[index] = (current + delta + 26) % 26;
+      saveState();
+      playTone("enigma");
+      renderRoom4(document.getElementById("student-room-viewport"));
+    }
+
+    function handleEnigmaTyping(val) {
+      appState.s4.cipherInput = val.toUpperCase();
+      saveState();
+      playTone("enigma");
+      // Re-renderiza mantendo o foco no input
+      const activeTag = document.activeElement;
+      const selStart = activeTag ? activeTag.selectionStart : val.length;
+      renderRoom4(document.getElementById("student-room-viewport"));
+      const inputs = document.querySelectorAll("#student-room-viewport input[type='text']");
+      if (inputs[0]) {
+        inputs[0].focus();
+        inputs[0].setSelectionRange(selStart, selStart);
+      }
+    }
+
+    function validateRoom4() {
+      const r = appState.s4.rotors;
+      const rotorsOk = (r[0] === 4 && r[1] === 11 && r[2] === 7);
+      const wordOk = appState.s4.decodedWord === "ESCOPO";
+
+      if (rotorsOk && wordOk) {
+        completeRoomPuzzle(4);
+      } else if (!rotorsOk) {
+        playTone("error");
+        showToast("❌ Configuração dos rotores incorreta! Calculem o Caminho Crítico (04), o CPI×10 (11) e os Riscos Ativos (07).", "danger");
+      } else {
+        playTone("error");
+        showToast("⚠️ Rotores alinhados! Agora digite SGNL-K9X no teclado da Enigma e informe a palavra revelada.", "warning");
+      }
+    }
+
+    // =========================================================================
+    // 12. SALA 5: DESAFIO FINAL — OPERAÇÃO NATAL NA LINHA DE MONTAGEM
+    // =========================================================================
+    function renderRoom5(container) {
+      const s5 = appState.s5;
+      const isVictory = appState.puzzleSolved[5];
+
+      if (isVictory) {
+        renderVictoryCelebration(container);
+        return;
+      }
+
+      const signalChoices = ["PCP-14", "EQP-RACI", "PRO-2027", "ENIGMA-04"];
+
+      container.innerHTML = `
+        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-bold">SALA 5 / 5 • DESAFIO FINAL</span>
+            <span class="text-xs font-mono text-amber-300">🎄 Véspera de Natal &amp; Encerramento 2026</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Operação Natal na Linha de Montagem</h2>
+          <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+            O sistema central da fábrica entrou em bloqueio festivo de fim de ano! Para liberar a linha de montagem de Natal e encerrar o curso com chave de ouro, associem os <strong>4 Sinais Guardados</strong> (no topo da tela) aos seus respectivos pilares e digitem o <strong>Código Mestre de Natal</strong>.
+          </p>
+
+          <!-- Etapa 1: Associação dos 4 Sinais aos 4 Pilares -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <label class="block text-xs font-mono font-bold text-cyan-400 mb-1.5">1. Pilar: PLANEJAMENTO (Sala 1)</label>
+              <select onchange="appState.s5.mapPlanejamento = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm font-bold text-white">
+                <option value="">-- Selecione o Sinal --</option>
+                ${signalChoices.map(sig => `<option value="${sig}" ${s5.mapPlanejamento === sig ? "selected" : ""}>${sig}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <label class="block text-xs font-mono font-bold text-cyan-400 mb-1.5">2. Pilar: PESSOAS (Sala 2)</label>
+              <select onchange="appState.s5.mapPessoas = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm font-bold text-white">
+                <option value="">-- Selecione o Sinal --</option>
+                ${signalChoices.map(sig => `<option value="${sig}" ${s5.mapPessoas === sig ? "selected" : ""}>${sig}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <label class="block text-xs font-mono font-bold text-cyan-400 mb-1.5">3. Pilar: CARREIRA (Sala 3)</label>
+              <select onchange="appState.s5.mapCarreira = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm font-bold text-white">
+                <option value="">-- Selecione o Sinal --</option>
+                ${signalChoices.map(sig => `<option value="${sig}" ${s5.mapCarreira === sig ? "selected" : ""}>${sig}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <label class="block text-xs font-mono font-bold text-cyan-400 mb-1.5">4. Pilar: PROJETOS (Sala 4)</label>
+              <select onchange="appState.s5.mapProjetos = this.value; saveState();" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-sm font-bold text-white">
+                <option value="">-- Selecione o Sinal --</option>
+                ${signalChoices.map(sig => `<option value="${sig}" ${s5.mapProjetos === sig ? "selected" : ""}>${sig}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <!-- Etapa 2: Código Mestre de Natal -->
+          <div class="p-5 rounded-2xl bg-slate-950 border-2 border-amber-500/40 mb-6">
+            <div class="flex items-start gap-3 mb-3">
+              <span class="text-2xl">🎅</span>
+              <div>
+                <h3 class="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">Enigma do Código Mestre de Natal</h3>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                  Forme o código de 3 palavras separadas por hífen (<code class="text-emerald-400">XXXXX-XXXXX-XXXX</code>):
+                  <br><strong>[Festa de 25 de Dezembro] - [Nossa Instituição de Ensino Industrial] - [Ano que estamos encerrando]</strong>
+                </p>
+              </div>
+            </div>
+            <input
+              type="text"
+              value="${s5.masterCode}"
+              oninput="appState.s5.masterCode = this.value.toUpperCase().trim(); saveState();"
+              placeholder="XXXXX-XXXXX-2026"
+              class="w-full text-center font-mono text-xl sm:text-2xl font-extrabold tracking-widest py-3.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-400 uppercase focus:outline-none focus:border-emerald-400"
+            />
+          </div>
+
+          <button onclick="validateRoom5()" class="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-extrabold text-base transition shadow-xl">
+            🎄 Ativar Linha de Natal &amp; Concluir Operação 2026
+          </button>
+        </div>
+      `;
+    }
+
+    function validateRoom5() {
+      const s = appState.s5;
+      const mapOk =
+        s.mapPlanejamento === "PCP-14" &&
+        s.mapPessoas === "EQP-RACI" &&
+        s.mapCarreira === "PRO-2027" &&
+        s.mapProjetos === "ENIGMA-04";
+
+      const codeOk = s.masterCode === "NATAL-SENAI-2026";
+
+      if (mapOk && codeOk) {
+        completeRoomPuzzle(5);
+        launchConfetti();
+      } else if (!mapOk) {
+        playTone("error");
+        showToast("❌ Associação dos 4 Sinais incorreta! Confira os fragmentos no Caderno de Sinais no topo da tela.", "danger");
+      } else {
+        playTone("error");
+        showToast("❌ Código Mestre incorreto! Junte: NATAL + SENAI + 2026 separados por hífen.", "danger");
+      }
+    }
+
+    // =========================================================================
+    // 13. TELA COMEMORATIVA FINAL & CONFETES
+    // =========================================================================
+    function renderVictoryCelebration(container) {
+      const elapsedMs = (appState.endTime || Date.now()) - (appState.startTime || Date.now());
+      const totalMins = Math.max(1, Math.round(elapsedMs / 60000));
+
+      container.innerHTML = `
+        <div class="bg-gradient-to-br from-slate-900 via-emerald-950/60 to-slate-900 border-2 border-emerald-400 rounded-3xl p-6 sm:p-10 shadow-2xl text-center space-y-6 relative overflow-hidden">
+          <div class="text-5xl sm:text-6xl">🎄🏆🎅✨</div>
+
+          <div>
+            <span class="inline-block px-4 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-mono text-xs font-extrabold uppercase tracking-widest mb-3">
+              MISSÃO CUMPRIDA • LINHA DE NATAL ATIVADA
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Parabéns, <span class="text-amber-300">${escapeHtml(appState.teamName)}</span>!
+            </h2>
+          </div>
+
+          <p class="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
+            Vocês dominaram o <strong>PCP</strong>, alinharam a <strong>Matriz RACI</strong> em equipe, demonstraram postura de excelência para o <strong>Mercado de Trabalho</strong>, decifraram a <strong>Máquina Enigma</strong> em Projetos e reativaram a <strong>Operação Fábrica 2026</strong>!
+          </p>
+
+          <!-- Resumo de Desempenho -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+            <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <span class="text-[10px] font-mono text-slate-400 block">SALAS CONCLUÍDAS</span>
+              <span class="text-xl font-mono font-extrabold text-emerald-400">5 / 5</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <span class="text-[10px] font-mono text-slate-400 block">SINAIS COLETADOS</span>
+              <span class="text-xl font-mono font-extrabold text-amber-400">4 / 4</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <span class="text-[10px] font-mono text-slate-400 block">TEMPO DE OPERAÇÃO</span>
+              <span class="text-xl font-mono font-extrabold text-cyan-400">${totalMins} min</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <span class="text-[10px] font-mono text-slate-400 block">STATUS FINAL</span>
+              <span class="text-sm font-mono font-extrabold text-emerald-300">APROVADOS</span>
+            </div>
+          </div>
+
+          <!-- Mensagem de Boas Festas do Professor Guilherme Piva -->
+          <div class="max-w-2xl mx-auto p-6 rounded-2xl bg-slate-950/90 border border-amber-500/40 text-left space-y-2 shadow-xl">
+            <div class="flex items-center gap-2 text-amber-400 font-mono text-xs font-bold uppercase">
+              <span>✉️ Mensagem de Encerramento do Ano Letivo</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed italic">
+              “Turma, foi uma honra acompanhar a evolução de cada um de vocês ao longo deste ano na Aprendizagem Industrial do SENAI. Levem para a indústria e para a vida a curiosidade de Alan Turing, a organização do PCP e a força do trabalho em equipe. Desejo um Feliz Natal, ótimas festas e um 2027 repleto de conquistas profissionais!”
+            </p>
+            <p class="text-xs font-bold text-cyan-400 pt-1">
+              — Prof. Guilherme Piva • SENAI
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button onclick="launchConfetti()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition shadow">
+              🎉 Soltar Mais Confetes!
+            </button>
+            <button onclick="resetAllProgress()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs sm:text-sm transition">
+              ↺ Jogar Novamente
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function launchConfetti() {
+      const colors = ["#10b981", "#f59e0b", "#06b6d4", "#ef4444", "#ffffff", "#3b82f6"];
+      for (let i = 0; i < 65; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (2.4 + Math.random() * 2.2) + "s";
+        piece.style.animationDelay = (Math.random() * 0.6) + "s";
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 5000);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 14. INICIALIZAÇÃO AO CARREGAR A PÁGINA
+    // =========================================================================
+    window.onload = function () {
+      renderApp();
+    };
+  </script>
+</body>
+</html>
